@@ -92,12 +92,28 @@ const TrainerDashboard = () => {
     }
   };
 
+  const isSameDay = (a, b) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  const isMarkedToday = (memberId) => {
+    const today = new Date();
+    return attendanceRecords.some((record) => {
+      const recordMemberId = record.member?._id || record.member;
+      if (String(recordMemberId) !== String(memberId)) return false;
+      if (!record.date) return true;
+      return isSameDay(new Date(record.date), today);
+    });
+  };
+
   const markAttendance = async (memberId) => {
     try {
       await api.post("/attendance/mark", {
         classSchedule: attendanceClassId,
         member: memberId,
         status: "present",
+        date: new Date().toISOString().slice(0, 10)
       });
       toast.success("Attendance marked");
       fetchClassAttendance();
@@ -170,7 +186,17 @@ const TrainerDashboard = () => {
         {ownMembers.map((member) => (
           <div key={member._id} className="row">
             <span>{member.name}</span>
-            <button className="btn btn-sm" onClick={() => markAttendance(member._id)} disabled={!attendanceClassId}>Mark Present</button>
+            {attendanceClassId && isMarkedToday(member._id) ? (
+              <span className="chip">Marked</span>
+            ) : (
+              <button
+                className="btn btn-sm"
+                onClick={() => markAttendance(member._id)}
+                disabled={!attendanceClassId}
+              >
+                Mark Present
+              </button>
+            )}
           </div>
         ))}
       </div>
